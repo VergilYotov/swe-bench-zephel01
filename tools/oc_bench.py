@@ -208,47 +208,62 @@ def summarize(events: list[dict]) -> dict:
 def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
     ws = Path(tempfile.mkdtemp(prefix=f"{task.task_id}_", dir=work_root))
     shutil.copytree(task.dir / "buggy_code", ws, dirs_exist_ok=True)
-    prompt = (
-        "BUG REPORT\n"
-        f"{task.issue(args.lang)}\n\n"
-        "The buggy Python source is in this directory. Fix it in place."
-    )
-    if args.prompt_suffix:
-        prompt = f"{prompt}\n\n{args.prompt_suffix}"
-    cmd = ["opencode", "run", "--dir", str(ws), "--auto", "--format", "json",
-           "-m", args.model, prompt]
+    issue_txt = f"BUG REPORT\n{task.issue(args.lang)}\n\n"
+    if args.two_phase:
+        build_model = args.build_model or args.model
+        phases = [
+            (args.plan_model, issue_txt +
+             "The buggy Python source is in this directory. Analyze the bug "
+             "and write a concise fix plan to a file named PLAN.md. "
+             "Do not change any code."),
+            (build_model,
+             "Implement the fix described in PLAN.md in this directory. "
+             "Edit the code in place."),
+        ]
+    else:
+        prompt = issue_txt + \
+            "The buggy Python source is in this directory. Fix it in place."
+        if args.prompt_suffix:
+            prompt = f"{prompt}\n\n{args.prompt_suffix}"
+        phases = [(args.model, prompt)]
+
     env = {**os.environ, "OPENCODE_CONFIG": str(cfg_path)}
     art_dir.mkdir(parents=True, exist_ok=True)
-    t0 = time.monotonic()
+    wall = 0.0
     error = ""
     events: list[dict] = []
-    raw = ""
-    proc = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-        cwd=str(ws), env=env, start_new_session=True,
-    )
-    try:
-        raw, err_out = proc.communicate(timeout=args.timeout)
-        events = parse_events(raw)
-        if proc.returncode != 0:
-            error = f"opencode exit {proc.returncode}: {(err_out or '')[-400:]}"
-    except subprocess.TimeoutExpired:
-        # opencode が孫プロセス (bash ツール等) を残すと pipe が開いたまま
-        # communicate が返らない。グループ全体を kill して回収する。
+    for pi, (pmodel, pprompt) in enumerate(phases, 1):
+        cmd = ["opencode", "run", "--dir", str(ws), "--auto", "--format", "json",
+               "-m", pmodel, pprompt]
+        t0 = time.monotonic()
+        raw = ""
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            cwd=str(ws), env=env, start_new_session=True,
+        )
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            proc.kill()
-        try:
-            raw, err_out = proc.communicate(timeout=30)
+            raw, err_out = proc.communicate(timeout=args.timeout)
+            ev = parse_events(raw)
+            if proc.returncode != 0:
+                error += f"phase{pi} exit {proc.returncode}: {(err_out or '')[-300:]}; "
         except subprocess.TimeoutExpired:
-            raw, err_out = "", ""
-            error = f"agent timeout after {args.timeout}s (kill also hung)"
-        events = parse_events(raw)
-        if not error:
-            error = f"agent timeout after {args.timeout}s"
-    wall = time.monotonic() - t0
-    (art_dir / "events.jsonl").write_text(raw, encoding="utf-8")
+            # opencode が孫プロセス (bash ツール等) を残すと pipe が開いたまま
+            # communicate が返らない。グループ全体を kill して回収する。
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                proc.kill()
+            try:
+                raw, err_out = proc.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                raw, err_out = "", ""
+                error += f"phase{pi} timeout {args.timeout}s (kill also hung); "
+            ev = parse_events(raw)
+            if "timeout" not in error:
+                error += f"phase{pi} timeout after {args.timeout}s; "
+        events.extend(ev)
+        (art_dir / f"events-phase{pi}.jsonl").write_text(raw, encoding="utf-8")
+        wall += time.monotonic() - t0
 
     s = summarize(events)
     (art_dir / "final.txt").write_text(s["final_text"], encoding="utf-8")
@@ -295,6 +310,12 @@ def main() -> None:
                     help="appended to each task prompt (e.g. muse strength steering)")
     ap.add_argument("--ledgers", default=None,
                     help="comma-separated ledger files (default: tasks.jsonl,tasks_l6.jsonl)")
+    ap.add_argument("--two-phase", action="store_true",
+                    help="plan/build split: --plan-model writes PLAN.md, "
+                         "--build-model implements it")
+    ap.add_argument("--plan-model", default="llamacpp/qwen-high")
+    ap.add_argument("--build-model", default=None,
+                    help="two-phase build model (default: --model)")
     ap.add_argument("--no-instructions", action="store_true",
                     help="drop curated AGENTS.md from the variant config")
     ap.add_argument("--config", default=DEFAULT_CONFIG)
