@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 SYSTEM_PROMPT = """\
 You are an expert software engineer fixing bugs in a Python codebase.
 You will receive a bug report (issue) and the current source files.
@@ -18,6 +20,12 @@ Rules:
 - Do not change test files.
 - Keep the fix minimal, readable and idiomatic. Do not refactor unrelated code.
 """
+
+# optional model-specific directive appended to the system prompt,
+# e.g. LLMBENCH_SYSTEM_SUFFIX="Reasoning strength: low" (Muse Glimmer)
+_suffix = os.environ.get("LLMBENCH_SYSTEM_SUFFIX", "")
+if _suffix:
+    SYSTEM_PROMPT = SYSTEM_PROMPT.rstrip("\n") + "\n" + _suffix + "\n"
 
 
 def build_user_prompt(issue: str, files: dict[str, str]) -> str:

@@ -128,6 +128,116 @@ models:
     # 検出値と食い違えばレポートに ⚠️ 不一致 と出る。
     # runtime: "llama.cpp/ROCm"
 
+  # ── swe-bench full-set runs (scripts/bench/run_swebench.sh) ──────
+  # llama-server = 127.0.0.1:8080 via serve_for_bench.sh / serve_muse.sh
+  # (llama.cpp repo scripts/bench/)。カード推奨サンプリングをクライアントから
+  # 送る。presence-penalty 等ここに無いキーはサーバフラグ側で供給される
+  # (qwen off の pp1.5 は serve_for_bench.sh 由来)。
+  # Muse Glimmer の思考強度は LLMBENCH_SYSTEM_SUFFIX 環境変数で system に
+  # "Reasoning strength: low|high" を追記して制御する (ドライバ側で設定)。
+  local-gemma:
+    type: openai
+    base_url: "http://127.0.0.1:8080/v1"
+    model: "auto"
+    api_key: "sk-local"
+    temperature: 1.0          # gemma4 card (26B/31B, off/think 共通)
+    top_p: 0.95
+    top_k: 64
+    min_p: 0.0
+    seed: 42
+    max_tokens: 49152
+    timeout: 1800
+    transient_retries: 2
+    stream: true
+    loop_guard: true
+    reasoning_max_tokens: 16384
+  local-qwen-off:
+    type: openai
+    base_url: "http://127.0.0.1:8080/v1"
+    model: "auto"
+    api_key: "sk-local"
+    temperature: 0.7          # qwen3.8 card non-thinking
+    top_p: 0.80
+    top_k: 20
+    min_p: 0.0
+    seed: 42
+    max_tokens: 49152
+    timeout: 1800
+    transient_retries: 2
+    stream: true
+    loop_guard: true
+    reasoning_max_tokens: 16384
+  local-qwen-think:
+    type: openai
+    base_url: "http://127.0.0.1:8080/v1"
+    model: "auto"
+    api_key: "sk-local"
+    temperature: 1.0          # qwen3.8 card thinking
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    seed: 42
+    max_tokens: 49152
+    timeout: 1800
+    transient_retries: 2
+    stream: true
+    loop_guard: true
+    reasoning_max_tokens: 16384
+  local-muse:
+    type: openai
+    base_url: "http://127.0.0.1:8080/v1"
+    model: "auto"
+    api_key: "sk-local"
+    temperature: 1.0          # muse-glimmer card
+    top_p: 0.95
+    top_k: 64
+    min_p: 0.0
+    seed: 42
+    max_tokens: 49152
+    timeout: 1800
+    transient_retries: 2
+    stream: true
+    loop_guard: true
+    reasoning_max_tokens: 16384
+
+  # ── Bonsai 2 27B (prism fork llama.cpp; podman localhost/llama-prism) ──
+  # thinking-only model (reasoning_content); card sampling = temp 1.0 /
+  # top_p 0.95 / top_k 20 (Bonsai-demo scripts/start_llama_server.sh).
+  local-bonsai2:
+    type: openai
+    base_url: "http://127.0.0.1:8080/v1"
+    model: "auto"
+    api_key: "sk-local"
+    temperature: 1.0          # bonsai2 card
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    seed: 42
+    max_tokens: 49152
+    timeout: 1800
+    transient_retries: 2
+    stream: true
+    loop_guard: true
+    reasoning_max_tokens: 16384
+
+  # ── opencode agent (headless `opencode run`, type: cli / custom) ──
+  # 「素の補完」(local-gemma 等) ではなくエージェント製品込みの計測になる
+  # (USAGE 3.5 の注意書きと同旨。temperature は制御不可でサンプリングは
+  # OPENCODE_CONFIG 側の provider options に依存する)。
+  # OPENCODE_CONFIG で llama.cpp repo の local/opencode/config.jsonc
+  # (curated 設定: instructions + enabled_providers) を指定する。
+  opencode-cli:
+    type: cli
+    preset: custom
+    # oc_run_final.sh: --format json イベントから最終テキストのみ抽出
+    # (素の stdout にはツール呼出のレンダリングが混ざるため)
+    command: ["bash", "/home/freeman/proj/ai/swe-bench-zephel01/tools/oc_run_final.sh", "-m", "llamacpp/g26b_q4xl_256k_kvq8_mtp2"]
+    prompt_via: arg
+    parse: stdout
+    timeout: 1800
+    env:
+      OPENCODE_CONFIG: "/home/freeman/proj/ai/llama.cpp/local/opencode/config.jsonc"
+
   # Ollama
   local-ollama:
     type: ollama
