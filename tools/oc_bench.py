@@ -232,9 +232,15 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
     wall = 0.0
     error = ""
     events: list[dict] = []
+    session_id = None
     for pi, (pmodel, pprompt) in enumerate(phases, 1):
         cmd = ["opencode", "run", "--dir", str(ws), "--auto", "--format", "json",
-               "-m", pmodel, pprompt]
+               "-m", pmodel]
+        if pi > 1 and session_id:
+            # same-session continuation: build phase sees the plan turn
+            # (interactive plan -> Tab -> build workflow)
+            cmd += ["-s", session_id]
+        cmd.append(pprompt)
         t0 = time.monotonic()
         raw = ""
         proc = subprocess.Popen(
@@ -262,6 +268,11 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
             if "timeout" not in error:
                 error += f"phase{pi} timeout after {args.timeout}s; "
         events.extend(ev)
+        if session_id is None:
+            for e in ev:
+                if e.get("sessionID"):
+                    session_id = e["sessionID"]
+                    break
         (art_dir / f"events-phase{pi}.jsonl").write_text(raw, encoding="utf-8")
         wall += time.monotonic() - t0
 
@@ -311,8 +322,9 @@ def main() -> None:
     ap.add_argument("--ledgers", default=None,
                     help="comma-separated ledger files (default: tasks.jsonl,tasks_l6.jsonl)")
     ap.add_argument("--two-phase", action="store_true",
-                    help="plan/build split: --plan-model writes PLAN.md, "
-                         "--build-model implements it")
+                    help="plan/build split in ONE session (opencode -s "
+                         "continuation): --plan-model plans, --build-model "
+                         "implements, sharing context")
     ap.add_argument("--plan-model", default="llamacpp/qwen-high")
     ap.add_argument("--build-model", default=None,
                     help="two-phase build model (default: --model)")
