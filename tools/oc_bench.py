@@ -31,6 +31,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from collections import defaultdict
 from datetime import datetime
@@ -242,31 +243,53 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
             cmd += ["-s", session_id]
         cmd.append(pprompt)
         t0 = time.monotonic()
-        raw = ""
-        proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            cwd=str(ws), env=env, start_new_session=True,
-        )
-        try:
-            raw, err_out = proc.communicate(timeout=args.timeout)
-            ev = parse_events(raw)
-            if proc.returncode != 0:
-                error += f"phase{pi} exit {proc.returncode}: {(err_out or '')[-300:]}; "
-        except subprocess.TimeoutExpired:
-            # opencode が孫プロセス (bash ツール等) を残すと pipe が開いたまま
-            # communicate が返らない。グループ全体を kill して回収する。
+        raw_lines: list[str] = []
+        err_lines: list[str] = []
+        turns = [0]
+        done = threading.Event()
+        truncation = ""
+
+        def _reader():
+            for line in proc.stdout:
+                raw_lines.append(line)
+                if '"step-start"' in line:
+                    turns[0] += 1
+            done.set()
+
+        def _err_reader():
+            for line in proc.stderr:
+                err_lines.append(line)
+
+        rt = threading.Thread(target=_reader, daemon=True)
+        et = threading.Thread(target=_err_reader, daemon=True)
+        rt.start(); et.start()
+
+        deadline = t0 + args.timeout
+        while not done.is_set():
+            if time.monotonic() > deadline:
+                truncation = f"phase{pi} timeout after {args.timeout}s; "
+                break
+            if args.max_turns and turns[0] >= args.max_turns:
+                truncation = f"phase{pi} turn cap {args.max_turns} reached; "
+                break
+            done.wait(0.5)
+        if truncation:
             try:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
                 proc.kill()
-            try:
-                raw, err_out = proc.communicate(timeout=30)
-            except subprocess.TimeoutExpired:
-                raw, err_out = "", ""
-                error += f"phase{pi} timeout {args.timeout}s (kill also hung); "
-            ev = parse_events(raw)
-            if "timeout" not in error:
-                error += f"phase{pi} timeout after {args.timeout}s; "
+        done.wait(30)
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        raw = "".join(raw_lines)
+        err_out = "".join(err_lines)
+        ev = parse_events(raw)
+        if truncation:
+            error += truncation
+        elif proc.returncode not in (0, None):
+            error += f"phase{pi} exit {proc.returncode}: {err_out[-300:]}; "
         events.extend(ev)
         if session_id is None:
             for e in ev:
@@ -331,7 +354,9 @@ def main() -> None:
     ap.add_argument("--no-instructions", action="store_true",
                     help="drop curated AGENTS.md from the variant config")
     ap.add_argument("--config", default=DEFAULT_CONFIG)
-    ap.add_argument("--timeout", type=int, default=900, help="per-task agent timeout (s)")
+    ap.add_argument("--timeout", type=int, default=900, help="per-phase agent timeout (s)")
+    ap.add_argument("--max-turns", type=int, default=40,
+                    help="per-phase agent turn cap (0 = off; kills loop pathologies)")
     ap.add_argument("--test-timeout", type=int, default=120)
     ap.add_argument("--out", default=str(REPO / "results" / "ocbench"))
     ap.add_argument("--work-root", default="/tmp/opencode/ocbench")

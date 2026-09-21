@@ -51,7 +51,7 @@ BASE_JSON=$(newest "$LABEL")
 
 declare -A OK
 mapfile -t ALL < <(echo "$IDS" | tr ',' '\n')
-while read -r id; do [ -n "$id" ] && OK[$id]=1; done < <(resolved_ids "$BASE_JSON")
+while read -r id; do [ -n "$id" ] && OK[$id]=1; done < <(resolved_ids "$BASE_JSON" | tr ' ' '\n')
 
 for id in "${ALL[@]}"; do
   [ -n "${OK[$id]:-}" ] && continue
