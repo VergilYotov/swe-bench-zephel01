@@ -260,6 +260,10 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
             for line in proc.stderr:
                 err_lines.append(line)
 
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            cwd=str(ws), env=env, start_new_session=True,
+        )
         rt = threading.Thread(target=_reader, daemon=True)
         et = threading.Thread(target=_err_reader, daemon=True)
         rt.start(); et.start()
