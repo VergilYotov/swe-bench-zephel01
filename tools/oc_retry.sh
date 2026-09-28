@@ -19,8 +19,8 @@ LABEL=${1:?usage: oc_retry.sh <label> [ids]}
 shift || true
 IDS=${IDS:-t064,t069,t085,t093,t102,t103,t105,t046}
 [ $# -gt 0 ] && IDS="$*"
-BASE=${OC_RETRY_BASE:-llamacpp/qwen38_q4xl_156k_kvq8_mtp3p05_sharp}
-CFG=${OC_RETRY_CFG:-/home/freeman/proj/ai/local-ai/config/opencode.jsonc}
+BASE=${OC_RETRY_BASE:-llamacpp/qwen38_q4xl_sharp_think-off}
+CFG=${OC_RETRY_CFG:-/home/freeman/proj/ai/local-ai/config/qwen.jsonc}
 OUT=${OUT:-results/ocbench}
 BENCH_DIR=/home/freeman/proj/ai/swe-bench-zephel01
 
@@ -57,9 +57,9 @@ for id in "${ALL[@]}"; do
   [ -n "${OK[$id]:-}" ] && continue
   case $id in
     t102) M=$BASE;               A=1; T=420 ;;
-    t103) M=llamacpp/qwen-med;   A=3; T=600 ;;
-    t105) M=llamacpp/qwen-low;   A=3; T=420 ;;
-    *)    M=llamacpp/qwen-low;   A=1; T=420 ;;
+    t103) M=llamacpp/qwen38_q4xl_sharp_think-med;   A=3; T=600 ;;
+    t105) M=llamacpp/qwen38_q4xl_sharp_think-low;   A=3; T=420 ;;
+    *)    M=llamacpp/qwen38_q4xl_sharp_think-low;   A=1; T=420 ;;
   esac
   for a in $(seq 1 "$A"); do
     echo "== [oc_retry $LABEL] retry $id attempt $a/$A ($M, phase-timeout $T)"

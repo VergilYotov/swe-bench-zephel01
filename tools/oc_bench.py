@@ -44,7 +44,7 @@ if str(REPO) not in sys.path:
 from llmbench.sandbox import cleanup, run_tests  # noqa: E402
 from llmbench.tasks import load_tasks  # noqa: E402
 
-DEFAULT_CONFIG = "/home/freeman/proj/ai/llama.cpp/local/opencode/config.jsonc"
+DEFAULT_CONFIG = "/home/freeman/proj/ai/local-ai/config/qwen.jsonc"
 TASKS_ROOT = REPO / "tasks"
 LEDGERS = ["tasks.jsonl", "tasks_l6.jsonl"]
 
@@ -334,7 +334,7 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--model", default="llamacpp/g26b_q4xl_256k_kvq8_mtp2")
+    ap.add_argument("--model", default="llamacpp/qwen38_q4xl_sharp_think-off")
     ap.add_argument("--label", required=True)
     ap.add_argument("--ids", help="comma-separated task ids (default: stratified 16)")
     ap.add_argument("--tasks", type=int, default=16, help="stratified subset size")
@@ -352,7 +352,7 @@ def main() -> None:
                     help="plan/build split in ONE session (opencode -s "
                          "continuation): --plan-model plans, --build-model "
                          "implements, sharing context")
-    ap.add_argument("--plan-model", default="llamacpp/qwen-high")
+    ap.add_argument("--plan-model", default="llamacpp/qwen38_q4xl_sharp_think-xhigh")
     ap.add_argument("--build-model", default=None,
                     help="two-phase build model (default: --model)")
     ap.add_argument("--no-instructions", action="store_true",
