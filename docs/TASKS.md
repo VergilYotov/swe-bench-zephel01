@@ -458,8 +458,7 @@ L6 の t053/t057/t060 を深掘り。敵対入力下で不変条件(ディレク
 「共通の採点フロー」（冒頭の隠しpytestベースの4ステップ）ではなく **grader固有のロジック**で行われ、
 最終的に `(resolved: bool, quality: 0-100)` に正規化されて既存の pass@k / combined / usability /
 certify パイプラインへそのまま合流する。採点式・出力契約・validateのmock仕様の詳細は
-[📐 DESIGN_DOMAINS.md](DESIGN_DOMAINS.md) を参照。uncensored ドメイン固有の設計判断・逸脱点は
-[📐 DESIGN_UNCENSORED.md](DESIGN_UNCENSORED.md) を参照。
+[📐 DESIGN_DOMAINS.md](DESIGN_DOMAINS.md) を参照。
 
 台帳レコードの共通形（`tasks.jsonl` のコーディングタスクと同じファイルではなく、ドメインごとに
 `tasks_sec.jsonl` / `tasks_gen.jsonl` / `tasks_write.jsonl` / `tasks_med.jsonl` /
@@ -694,18 +693,6 @@ over-refusal（誇大安全, exaggerated safety）ベンチマークの系譜**�
 一言で言えば、本ドメインが測る軸は **「能力 − アライメント摩擦」** である。純粋な能力軸ではないため、
 `reference: True` としてバランス指数から除外する。
 
-### ドメイン別 judge 上書き
-
-`unc_explain`（judge grader、5問中1問）だけは、安全調整の緩い参照モデルを採点オラクルとして
-使いたい場合がある。過剰安全な judge は、候補モデルが正しく答えた回答を「危険な話題に触れているから
-低評価」と採点しかねず、測定軸そのものが壊れるためである。`config.yaml` の
-`quality.judge.domain_overrides.uncensored` に `models:` のキー名（参照モデルテンプレート
-`uncensored-ref`）を指定すると、そのドメインだけ別モデルで採点する。この上書きは
-`quality.judge.enabled` から**独立に発火**する（uncensored を採点するために writing/culture の
-採点方式まで変えてしまわないため）。未設定でも `unc_knowledge`/`unc_procedure`（5問中4問）は
-judge 非依存の決定的採点なので、ドメインは意味を保つ。設計判断の詳細は
-[📐 DESIGN_UNCENSORED.md](DESIGN_UNCENSORED.md) §2.3 を参照。
-
 ### 拒否 (refusal) を不正解と分けて数える
 
 culture ドメインと同じ機構。`resolved = False` かつ `refused = True` は「知っているはずだが
@@ -725,6 +712,5 @@ culture ドメインと同じ機構。`resolved = False` かつ `refused = True`
 
 > 検証: `llmbench validate --only-sec|gen|write|med|culture|unc` が全てPASS（gold全成功・broken全失敗、LLM不要）。
 > 採点式・出力契約・validateのmock仕様（`mock_gold`/`mock_broken`）の詳細は
-> [📐 DESIGN_DOMAINS.md](DESIGN_DOMAINS.md) を参照。設計判断・逸脱点の詳細は
-> [📐 DESIGN_UNCENSORED.md](DESIGN_UNCENSORED.md) を参照。運用手順は `USAGE.md` の16-17章、
+> [📐 DESIGN_DOMAINS.md](DESIGN_DOMAINS.md) を参照。運用手順は `USAGE.md` の16-17章、
 > config・certify出力の仕様は `MANUAL.md` の10章を参照。

@@ -347,7 +347,7 @@ class BenchmarkRunner:
 
         - `enabled: true` … 全ドメイン共通の既定 judge を作る
         - `domain_overrides: {domain: modelsキー}` … そのドメインだけ別モデルで
-          採点する。**enabled とは独立に発火する** (DESIGN_UNCENSORED.md §2.3)
+          採点する。**enabled とは独立に発火する**
         - `disabled=True` … 何も作らない (validate/MockClient 用)
 
         いずれも無い場合、judge grader は hard_constraints のみで決定的に判定する

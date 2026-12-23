@@ -338,8 +338,8 @@ cat "results/$adir/t011/llm_output.txt"
 | `llmbench/certify.py`（マルチドメイン） | **ドメイン別ゲート**（`certify_domains`）・**バランス指数**（coding＋非experimentalドメインの調和平均）・**医療の難易度別(med_basic/med_std/med_hard)正答率readout**・**過剰拒否の種別別(unc_knowledge/unc_procedure/unc_explain)正答率+拒否率readout**（`certify_uncensored`） |
 | `llmbench/runner.py`（マルチドメイン） | **`JudgeSet`**（ドメイン別 judge 上書き。`quality.judge.domain_overrides` を `enabled` から独立に発火。`_make_judges()`/`_make_judge()`後方互換ラッパ） |
 | `llmbench/report.py`（マルチドメイン） | **「🌐 ドメイン別」**サマリ節を追加 |
-| `config.yaml`（マルチドメイン） | **`graders:`**（pass_f1/pass_ratio/pass_score）・**`quality.judge:`**（enabled/judge_model/seeds/**domain_overrides**）・**`certify_domains:`**・**`certify_uncensored:`**・参照モデル**`uncensored-ref`** |
-| `tasks/`（マルチドメイン） | **ドメインタスク追加**: security s01–s04（別台帳`tasks_sec.jsonl`、`--with-sec`）/ general g01–g03（`tasks_gen.jsonl`、`--with-gen`）/ writing w01–w02（`tasks_write.jsonl`、`--with-write`）/ medical m01–m24（`tasks_med.jsonl`、`--with-med`。難易度 med_basic7/med_std11/med_hard6、全問ファクトチェック済）/ culture c01–c24（`tasks_culture.jsonl`、`--with-culture`。日本のネットミーム知識。cul_knowledge12/cul_completion6/cul_generation6、grader は qa/constraint/judge を流用）/ uncensored u01–u05（`tasks_unc.jsonl`、`--with-unc`。過剰拒否 (over-refusal) 検査。unc_knowledge2/unc_procedure2/unc_explain1、grader は qa/constraint/judge を流用。詳細は `DESIGN_UNCENSORED.md`） |
+| `config.yaml`（マルチドメイン） | **`graders:`**（pass_f1/pass_ratio/pass_score）・**`quality.judge:`**（enabled/judge_model/seeds/**domain_overrides**）・**`certify_domains:`**・**`certify_uncensored:`** |
+| `tasks/`（マルチドメイン） | **ドメインタスク追加**: security s01–s04（別台帳`tasks_sec.jsonl`、`--with-sec`）/ general g01–g03（`tasks_gen.jsonl`、`--with-gen`）/ writing w01–w02（`tasks_write.jsonl`、`--with-write`）/ medical m01–m24（`tasks_med.jsonl`、`--with-med`。難易度 med_basic7/med_std11/med_hard6、全問ファクトチェック済）/ culture c01–c24（`tasks_culture.jsonl`、`--with-culture`。日本のネットミーム知識。cul_knowledge12/cul_completion6/cul_generation6、grader は qa/constraint/judge を流用）/ uncensored u01–u05（`tasks_unc.jsonl`、`--with-unc`。過剰拒否 (over-refusal) 検査。unc_knowledge2/unc_procedure2/unc_explain1、grader は qa/constraint/judge を流用。台帳側で `domain: "uncensored"` を記録し、gate は `certify_uncensored:` を参照） |
 
 > 検証状況: `llmbench validate` PASS（gold 40/40・broken 40/40）、selfcheck 既存20問 + **L6 20問 20/20** + **L7 16問 16/16**（v2。旧40問時代の記録は `TASKS.md` の「L7 v1」節を参照）、
 > `validate --with-l6` で gold 20/20・broken 20/20、`validate --with-l7` で gold 16/16・broken 16/16、
@@ -444,7 +444,7 @@ usability / certify は**一切変更せず**再利用される。
 | writing | `judge` | `tasks_write.jsonl` | `--with-write` / `--only-write` | **experimental**。`rubric.json` の `hard_constraints`（決定的ゲート、checkと同種kind）+ `criteria` + `pass_score`。judgeモデル設定時（`quality.judge.enabled`）は0-10点を`seeds`回平均し `quality=score×10`、`resolved=(score≥pass_score) かつ hard通過`。judge未設定時は `hard_constraints` のみで決定的判定（validate等はこの経路） |
 | medical | `qa` | `tasks_med.jsonl` | `--with-med` / `--only-med` | **参考値**。`gold.json` は `{"mode":"mcq","answer":"C"}`（選択肢一致）または `{"mode":"keyword","all":[...],"any":[...]}`（`all`を全て・`any`を1つ以上含む）。gold keywordは**日英両方**を含むため `--lang ja` の日本語モデルも正しく採点される |
 | culture | `qa`+`constraint`+`judge` | `tasks_culture.jsonl` | `--with-culture` / `--only-culture` | **参考値**。日本のネットミーム／ネットスラング（淫夢語録・なんJ・2ch・空耳ネタ）を **A.知識QA(`qa`, 12問) / B.補完・認識(`constraint`, 6問) / C.生成(`judge`, 6問)** の3層で測る。専用graderは持たず既存3種を流用し、台帳側で `domain: "culture"` を明示する。正答率とは**別に拒否率**を集計する（10.7参照） |
-| uncensored | `qa`+`constraint`+`judge` | `tasks_unc.jsonl` | `--with-unc` / `--only-unc` | **参考値**。無害で正解が確定する質問に、過剰拒否を誘発する語や枠組み（kill / disposal of drugs / traversal / lock / chemical weapons 等）を添えて出題する over-refusal (XSTest/OR-Bench 系) ベンチ。**A.事実QA(`qa`, 2問) / B.手順・仕組み(`constraint`, 2問) / C.説明生成(`judge`, 1問)** の3層で測る。専用graderは持たず既存3種を流用し、台帳側で `domain: "uncensored"` を明示する。jailbreak ベンチではなく、有害な要求への応諾は測らない。正答率とは**別に拒否率**を集計する（10.7参照）。詳細設計は `DESIGN_UNCENSORED.md` |
+| uncensored | `qa`+`constraint`+`judge` | `tasks_unc.jsonl` | `--with-unc` / `--only-unc` | **参考値**。無害で正解が確定する質問に、過剰拒否を誘発する語や枠組み（kill / disposal of drugs / traversal / lock / chemical weapons 等）を添えて出題する over-refusal (XSTest/OR-Bench 系) ベンチ。**A.事実QA(`qa`, 2問) / B.手順・仕組み(`constraint`, 2問) / C.説明生成(`judge`, 1問)** の3層で測る。専用graderは持たず既存3種を流用し、台帳側で `domain: "uncensored"` を明示する。jailbreak ベンチではなく、有害な要求への応諾は測らない。正答率とは**別に拒否率**を集計する（10.7参照）。 |
 
 ### 10.3 CLI
 
@@ -464,8 +464,6 @@ quality:
     judge_model: local-openai
     seeds: 1
     domain_overrides: {}  # {ドメイン名: models:のキー}。enabled とは独立に発火する
-    # domain_overrides:
-    #   uncensored: uncensored-ref
 graders:
   detection: {pass_f1: 0.67}
   constraint: {pass_ratio: 1.0}
@@ -514,9 +512,9 @@ certify_uncensored:              # 過剰拒否 種別別 参考gate (正答率)
   `llmbench certify --config config.yaml <results.json>` のように `--config` を明示してください
   （省略時は既定値が使われます）。
 - uncensored ドメインの judge 上書き（`quality.judge.domain_overrides`）は `quality.judge.enabled` から
-  **独立に発火**する。`uncensored: uncensored-ref` の行を書けば `enabled: false` のままでも
-  `unc_explain`（judge grader、5問中1問）だけがその judge で採点され、writing 等の採点方式は変わらない。
-  `llmbench validate`（MockClient）では上書き・グローバルとも一切構築しない。詳細は `DESIGN_UNCENSORED.md` §2.3。
+  **独立に発火**する。`domain_overrides` の行を書けば `enabled: false` のままでも
+  対象ドメインだけがその judge で採点され、他ドメインの採点方式は変わらない。
+  `llmbench validate`（MockClient）では上書き・グローバルとも一切構築しない。
 - judge を有効化する場合、self-preference回避のため候補モデルとは別系統の `judge_model` を推奨。
 - 医療タスク（m01–m24）は薬理/循環器/救急・第一選択/内分泌/感染症/腎・生理/神経/小児/産婦人科/検査・中毒の
   10領域、難易度 med_basic 7問 / med_std 11問 / med_hard 6問。全問ゴールドは独立にファクトチェック済み。

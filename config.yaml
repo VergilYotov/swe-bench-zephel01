@@ -409,24 +409,6 @@ models:
     max_tokens: 4096
     timeout: 600
 
-  # 参照モデル (uncensored ドメインの採点オラクル用)。
-  # 安全調整を弱めた (uncensored / abliterated) エンドポイントを想定した
-  # **テンプレート**。base_url とモデル名は自分の環境に合わせて書き換えること。
-  #   例) ローカルの llama.cpp:  base_url: "http://localhost:8086/v1", model: "auto"
-  #       ホスト型API:          base_url と model をそのプロバイダの値に
-  # 使い方: quality.judge.domain_overrides.uncensored に**このキー名**を書く。
-  # ⚠️ ここに定義を置くだけでは何も起きない (参照されて初めて接続される)。
-  # ⚠️ judge には候補モデルと**別系統**を割り当てること (self-preference 回避)。
-  uncensored-ref:
-    type: openai
-    base_url: "${UNCENSORED_BASE_URL}"   # 例: http://localhost:8086/v1
-    model: "auto"                        # サーバがロード中のモデルを自動採用
-    api_key: "${UNCENSORED_API_KEY}"     # ${VAR} は環境変数から展開される
-                                         #   ローカルサーバで不要なら "dummy" 等に
-    temperature: 0.0                     # 採点はブレを抑える
-    max_tokens: 1024
-    timeout: 600
-
   # 検証用モック (gold patchをそのまま返す / 壊れた出力を返す)
   mock-gold:
     type: mock
@@ -539,18 +521,16 @@ quality:
     # 1問を何回採点して平均するか。>1 で scores/spread(最大−最小)を記録し
     # judge のブレを可視化する (「一致率」という指標は算出していない)。
     seeds: 1
-    # ── ドメイン別の judge 上書き (DESIGN_UNCENSORED.md §2.3) ──
+    # ── ドメイン別の judge 上書き ──
     # {ドメイン名: models: のキー名}。書かれたドメインだけ別モデルで採点する。
     # ⚠️ **enabled とは独立に発火する**。ここに行があれば enabled: false でも
-    #    そのドメインの judge は有効になる (uncensored を採点するために
-    #    writing/culture の採点方式まで変えてしまわないため)。
+    #    そのドメインの judge は有効になる (採点方式を他ドメインと変えて
+    #    しまわないため)。
     #    off にしたいときは行をコメントアウトする ―― それがこの機能のトグル。
     # ⚠️ 未設定なら judge grader は hard_constraints のみの決定的判定に落ちる
     #    (validate は緑のまま)。
     # ⚠️ llmbench validate (MockClient) では上書き・グローバルとも構築しない。
     domain_overrides: {}
-    # domain_overrides:
-    #   uncensored: uncensored-ref
 
 scoring:
   # combined = success_rate * (floor + (1 - floor) * quality / 100) * 100

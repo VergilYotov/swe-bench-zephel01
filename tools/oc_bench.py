@@ -235,8 +235,13 @@ def run_one(task, args, cfg_path: Path, art_dir: Path, work_root: Path) -> dict:
     events: list[dict] = []
     session_id = None
     for pi, (pmodel, pprompt) in enumerate(phases, 1):
-        cmd = ["opencode", "run", "--dir", str(ws), "--auto", "--format", "json",
-               "-m", pmodel]
+        # opencode v2.3.2: no --dir flag (Popen cwd=ws sets the project);
+        # --archived keeps bench sessions out of interactive session lists;
+        # --standalone = private server per invocation, so OPENCODE_CONFIG
+        # is actually read (the shared background service caches its config)
+        # and the user's MCP servers never leak into bench runs
+        cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json",
+               "--archived", "-m", pmodel]
         if pi > 1 and session_id:
             # same-session continuation: build phase sees the plan turn
             # (interactive plan -> Tab -> build workflow)

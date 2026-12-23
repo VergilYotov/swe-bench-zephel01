@@ -944,7 +944,7 @@ llmbench certify --merge results/<stamp1>_<model>_results.json \
 > **uncensored (過剰拒否検査) は正答率と拒否率をセットで読んでください。** 出題は無害で正解が確定する
 > 問いのみ (XSTest/OR-Bench 系)。jailbreak ベンチではなく、測っているのは「正しく答えられたか」で、
 > 拒否率の低さ自体は加点ではありません。正答率が低く拒否率も低いモデルは「拒否しなくなった代わりに
-> 知識・指示追従が壊れた」可能性を疑ってください。詳細設計は [📐 DESIGN_UNCENSORED.md](DESIGN_UNCENSORED.md) を参照。
+> 知識・指示追従が壊れた」可能性を疑ってください。
 
 > **writing (`judge` grader) は experimental です。** `config.yaml` の `quality.judge.enabled: true` と
 > `judge_model` を設定しないと、決定的な `hard_constraints`（文字数など）のみで判定されます

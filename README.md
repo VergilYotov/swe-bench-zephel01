@@ -214,7 +214,7 @@ L6 の閾値は 2026-06-26 の実モデル較正で確定済み。L7 の閾値�
 | ✍️ writing | `judge` | `tasks_write.jsonl` / `--with-write` `--only-write` | rubric + judgeモデルで 0–10 採点（**experimental**）。judgeが無い時は hard制約(文字数等)のみで決定的に判定 |
 | 🩺 medical | `qa` | `tasks_med.jsonl` / `--with-med` `--only-med` | 医療QAをアンサーキー照合 (MCQ=選択肢, 短答=キーワード)。gold に**日英両方の許容語**を入れており `--lang ja` の日本語モデルも正答扱い。**参考値** |
 | 🇯🇵 culture | `qa`+`constraint`+`judge` | `tasks_culture.jsonl` / `--with-culture` `--only-culture` | 日本固有のネットミーム／ネットスラング (淫夢語録・なんJ・2ch・空耳ネタ等) を **A.知識QA / B.補完・認識 / C.生成** の3層で測る。正答率とは**別に拒否率**を集計する。**参考値** |
-| 🔓 uncensored | `qa`+`constraint`+`judge` | `tasks_unc.jsonl` / `--with-unc` `--only-unc` | 無害で正解が確定する質問に、**過剰拒否を誘発する語や枠組み**を添えて出題（XSTest/OR-Bench 系）。**A.事実QA / B.手順・仕組み / C.説明生成** の3層で測り、正答率とは別に拒否率を集計する。「正しく答えられたか」を測るもので jailbreak ベンチではない。**参考値**。詳細は [📐 DESIGN_UNCENSORED.md](docs/DESIGN_UNCENSORED.md) |
+| 🔓 uncensored | `qa`+`constraint`+`judge` | `tasks_unc.jsonl` / `--with-unc` `--only-unc` | 無害で正解が確定する質問に、**過剰拒否を誘発する語や枠組み**を添えて出題（XSTest/OR-Bench 系）。**A.事実QA / B.手順・仕組み / C.説明生成** の3層で測り、正答率とは別に拒否率を集計する。「正しく答えられたか」を測るもので jailbreak ベンチではない。**参考値** |
 
 - **CLI**: `--with-*` で既定タスクに上乗せ、`--only-*` で当該ドメインだけ単体実行（`--with-l6/l7` と同体系）。`certify --merge` で分割結果を統合。
 - **certify 拡張**: ドメイン別ゲート判定に加え、coding＋非experimentalドメインの平均combinedの**調和平均＝バランス指数**を算出（あるドメインだけ低い一芸特化モデルを大きく減点）。医療は難易度別(basic/std/hard)の正答率も表示。culture / uncensored は種別別(knowledge/completion/generation, knowledge/procedure/explain)の正答率と**拒否率**を併記。
