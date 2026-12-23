@@ -152,6 +152,23 @@ MODELS_JSON = {
                     "compat": {"maxTokensField": "max_tokens"},
                 },
                 {
+                    "id": "muse15_q4xl",
+                    "name": "Muse-Glimmer-1.5-30B (effort via --thinking)",
+                    "reasoning": True,
+                    "contextWindow": 131072,
+                    "maxTokens": 32768,
+                    "thinkingLevelMap": {
+                        "minimal": None, "low": "low", "medium": "medium",
+                        "high": "high", "xhigh": "xhigh", "max": None,
+                    },
+                    "compat": {
+                        "maxTokensField": "max_tokens",
+                        "thinkingFormat": "chat-template",
+                        "chatTemplateKwargs": {"reasoning_effort": {
+                            "$var": "thinking.effort", "omitWhenOff": True}},
+                    },
+                },
+                {
                     "id": "inkling2mini_q4xl_eff02",
                     "name": "Inkling-2-Mini effort 0.2",
                     "reasoning": True,
@@ -442,6 +459,8 @@ def run_one(task, args, pi_home: Path, art_dir: Path, work_root: Path) -> dict:
         "--approve",
         "--provider", args.model.split("/", 1)[0],
         "--model", model_id,
+        *(["--thinking", args.thinking] if args.thinking else []),
+        *[x for e in args.extension for x in ("-e", e)],
         prompt,
     ]
 
@@ -564,6 +583,10 @@ def main() -> None:
                     help="AGENTS.md copied into each workspace "
                          "('' disables = --no-instructions parity)")
     ap.add_argument("--prompt-suffix", default=None)
+    ap.add_argument("--extension", action="append", default=[],
+                    help="extension file passed to pi with -e (repeatable)")
+    ap.add_argument("--thinking", default=None,
+                    help="pi --thinking level (default: pi's own default)")
     ap.add_argument("--ledgers", default=None,
                     help=f"comma-separated ledger files (default: {','.join(LEDGERS)})")
     ap.add_argument("--timeout", type=int, default=420, help="per-task agent timeout (s)")
@@ -627,6 +650,8 @@ def main() -> None:
         "harness": "pi",
         "pi_version": ver,
         "model": args.model,
+        "thinking": args.thinking,
+        "agents_md": args.agents,
         "instructions": bool(args.agents),
         "server": props,
         "n_tasks": n,
