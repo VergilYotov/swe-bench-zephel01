@@ -37,7 +37,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 LOCAL_AI = Path("/home/freeman/proj/ai/local-ai")
-LLAMA_CPP = Path("/home/freeman/proj/ai/llama.cpp")
+LLAMA_CPP = Path("/home/freeman/proj/ai/llama.cpp-archive/corpus")
 OUT_ROOT = REPO / "results" / "specsweep"
 PORT = 8080
 BASE = f"http://127.0.0.1:{PORT}"
