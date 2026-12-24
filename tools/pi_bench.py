@@ -167,6 +167,23 @@ MODELS_JSON = {
                     "compat": {"maxTokensField": "max_tokens"},
                 },
                 {
+                    "id": "qwen4_iq4xs",
+                    "name": "Qwen4-35B-A3B UD-IQ4_XS (effort via --thinking)",
+                    "reasoning": True,
+                    "contextWindow": 131072,
+                    "maxTokens": 32768,
+                    "thinkingLevelMap": {
+                        "minimal": None, "low": "low", "medium": None,
+                        "high": "high", "xhigh": "xhigh", "max": None,
+                    },
+                    "compat": {
+                        "maxTokensField": "max_tokens",
+                        "thinkingFormat": "chat-template",
+                        "chatTemplateKwargs": {"reasoning_effort": {
+                            "$var": "thinking.effort", "omitWhenOff": True}},
+                    },
+                },
+                {
                     "id": "muse15_q4xl",
                     "name": "Muse-Glimmer-1.5-30B (effort via --thinking)",
                     "reasoning": True,
