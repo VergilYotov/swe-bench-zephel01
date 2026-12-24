@@ -253,22 +253,6 @@ MODELS_JSON = {
                         "thinkingFormat": "chat-template",
                     },
                 },
-                {
-                    "id": "lfm25_q4_base",
-                    "name": "LFM2.5-24B-A2B UD-Q4_K_XL base",
-                    "reasoning": True,
-                    "contextWindow": 65536,
-                    "maxTokens": 16384,
-                    "compat": {"maxTokensField": "max_tokens"},
-                },
-                {
-                    "id": "lfm25_q4_pilora",
-                    "name": "LFM2.5-24B-A2B UD-Q4_K_XL + pi-LoRA",
-                    "reasoning": True,
-                    "contextWindow": 65536,
-                    "maxTokens": 16384,
-                    "compat": {"maxTokensField": "max_tokens"},
-                },
             ],
         },
         # zai (GLM Coding Plan) remote endpoint: OpenAI-compatible, no local
