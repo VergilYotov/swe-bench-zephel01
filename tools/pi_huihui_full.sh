@@ -34,9 +34,9 @@ echo "[$(stamp)] download complete (snapshot $SNAP)"
 
 stop_server() { podman rm -f -t 10 llama-oc >/dev/null 2>&1 || docker rm -f llama-oc >/dev/null 2>&1 || true; sleep 3; }
 
-serve() { # $1 = extra env (MODEL_SNAP already exported by caller)
+serve() { # args = extra llama-server flags
   stop_server
-  (cd "$LOCAL_AI" && nohup serve/serve_qwen_huihui.sh > ".state/server-huihui.log" 2>&1 &)
+  (cd "$LOCAL_AI" && nohup serve/serve_qwen_huihui.sh "$@" > ".state/server-huihui.log" 2>&1 &)
   local deadline=$((SECONDS + 1500))
   until curl -s --max-time 2 http://127.0.0.1:8080/health 2>/dev/null | grep -q '"ok"'; do
     (( SECONDS >= deadline )) && return 1
@@ -46,9 +46,9 @@ serve() { # $1 = extra env (MODEL_SNAP already exported by caller)
 
 echo "[$(stamp)] serving huihui rung (MTP on)"
 if ! serve; then
-  echo "[$(stamp)] MTP serve failed health check - retry with OC_SPEC=off"
+  echo "[$(stamp)] MTP serve failed health check - retry without drafts"
   stop_server
-  OC_SPEC=off serve || { echo "[$(stamp)] serve failed twice, aborting" >&2; exit 1; }
+  serve --spec-type none || { echo "[$(stamp)] serve failed twice, aborting" >&2; exit 1; }
 fi
 
 smoke_toolcall() {
