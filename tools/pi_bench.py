@@ -298,6 +298,7 @@ for _new, _base in [
     ("qwen4-huihui_iq4xs", "qwen4_iq4xs"),
     ("qwen4_basalt", "qwen4_iq4xs"),
     ("inkling2mini_basalt", "inkling2mini_q4xl_eff02"),
+    ("inkling2mini-huihui_basalt", "inkling2mini_q4xl_eff02"),
     ("muse15_basalt", "muse15_q4xl"),
     ("qwen38_basalt", "qwen38_q4xl_sharp_think-off"),
 ]:
@@ -308,9 +309,10 @@ _MODELS[-1]["reasoning"] = True
 _MODELS[-1]["compat"] = {"maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
                          "chatTemplateKwargs": {"enable_thinking": False}}
 # level name instead of 0.2: Basalt documents names (low = 0.2) and whole numbers 1-100 only
-next(m for m in _MODELS if m["id"] == "inkling2mini_basalt")["compat"] = {
-    "maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
-    "chatTemplateKwargs": {"reasoning_effort": "low"}}
+for _id in ("inkling2mini_basalt", "inkling2mini-huihui_basalt"):
+    next(m for m in _MODELS if m["id"] == _id)["compat"] = {
+        "maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
+        "chatTemplateKwargs": {"reasoning_effort": "low"}}
 
 
 def default_subset() -> list[str]:
