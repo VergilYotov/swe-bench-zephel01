@@ -288,7 +288,7 @@ MODELS_JSON = {
 }
 
 
-# abliterated builds: settings cloned from the original's entry, so only the
+# other builds of the same models: settings cloned from the original's entry, so only the
 # weights differ
 _MODELS = MODELS_JSON["providers"]["llamacpp"]["models"]
 for _new, _base in [
@@ -299,6 +299,10 @@ for _new, _base in [
     ("qwen4_basalt", "qwen4_iq4xs"),
     ("inkling2mini_basalt", "inkling2mini_q4xl_eff02"),
     ("inkling2mini-huihui_basalt", "inkling2mini_q4xl_eff02"),
+    ("inkling2mini-gsq_basalt", "inkling2mini_q4xl_eff02"),
+    ("inkling2mini-gsq_iq3s_eff02", "inkling2mini_q4xl_eff02"),
+    ("muse15-gsq_iq3s", "muse15_q4xl"),
+    ("qwen4-gsq_q3k", "qwen4_iq4xs"),
     ("muse15_basalt", "muse15_q4xl"),
     ("qwen38_basalt", "qwen38_q4xl_sharp_think-off"),
 ]:
@@ -309,7 +313,7 @@ _MODELS[-1]["reasoning"] = True
 _MODELS[-1]["compat"] = {"maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
                          "chatTemplateKwargs": {"enable_thinking": False}}
 # level name instead of 0.2: Basalt documents names (low = 0.2) and whole numbers 1-100 only
-for _id in ("inkling2mini_basalt", "inkling2mini-huihui_basalt"):
+for _id in ("inkling2mini_basalt", "inkling2mini-huihui_basalt", "inkling2mini-gsq_basalt"):
     next(m for m in _MODELS if m["id"] == _id)["compat"] = {
         "maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
         "chatTemplateKwargs": {"reasoning_effort": "low"}}
