@@ -288,6 +288,31 @@ MODELS_JSON = {
 }
 
 
+# abliterated builds: settings cloned from the original's entry, so only the
+# weights differ
+_MODELS = MODELS_JSON["providers"]["llamacpp"]["models"]
+for _new, _base in [
+    ("inkling2mini-huihui_q4xl_eff02", "inkling2mini_q4xl_eff02"),
+    ("inkling2mini-orca_mix16_eff02", "inkling2mini_q4xl_eff02"),
+    ("muse15-orca_mix18", "muse15_q4xl"),
+    ("qwen4-huihui_iq4xs", "qwen4_iq4xs"),
+    ("qwen4_basalt", "qwen4_iq4xs"),
+    ("inkling2mini_basalt", "inkling2mini_q4xl_eff02"),
+    ("muse15_basalt", "muse15_q4xl"),
+    ("qwen38_basalt", "qwen38_q4xl_sharp_think-off"),
+]:
+    _entry = next(m for m in _MODELS if m["id"] == _base)
+    _MODELS.append({**_entry, "id": _new, "name": f"{_entry['name']} [{_new}]"})
+# the pack's own template thinks by default, the llama.cpp rung's does not
+_MODELS[-1]["reasoning"] = True
+_MODELS[-1]["compat"] = {"maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
+                         "chatTemplateKwargs": {"enable_thinking": False}}
+# level name instead of 0.2: Basalt documents names (low = 0.2) and whole numbers 1-100 only
+next(m for m in _MODELS if m["id"] == "inkling2mini_basalt")["compat"] = {
+    "maxTokensField": "max_tokens", "thinkingFormat": "chat-template",
+    "chatTemplateKwargs": {"reasoning_effort": "low"}}
+
+
 def default_subset() -> list[str]:
     tasks = load_tasks(TASKS_ROOT, ledgers=LEDGERS)
     by_diff: dict[str, list[str]] = defaultdict(list)
